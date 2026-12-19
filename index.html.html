@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>Stream Chat - Witcher 3 (aminpah)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://elements.meldstudio.co/cdn/v2/firehose.js"></script>
+  <style>
+    :root {
+      --font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+      --parchment-light: #dfd0b1;
+      --parchment-dark: #c4ae84;
+      --ink-dark: #21160f;
+      --brass-gold: #c99b42;
+      --brass-bright: #f0cf7b;
+      --text-color: #f7efe0;
+      --name-default-color: #f3d586;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: transparent;
+      color: var(--text-color);
+      font-family: var(--font-family);
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 14px 16px 14px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black 100%);
+      mask-image: linear-gradient(to bottom, transparent 0px, black 16px, black 100%);
+    }
+
+    #pinned-container {
+      display: none;
+      position: relative;
+      width: 100%;
+      margin-top: 26px;
+      z-index: 1000;
+    }
+
+    #pinned-container.pinned-show {
+      display: block;
+      animation: popIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    .pinned-pill {
+      position: absolute;
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #3b2a1d 0%, #1c140e 100%);
+      border: 2px solid var(--brass-gold);
+      border-radius: 10px;
+      padding: 5px 18px;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+    }
+
+    .pinned-badge-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--brass-bright);
+      line-height: 1;
+    }
+
+    .pinned-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--brass-bright);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .pinned-box {
+      width: 100%;
+      background: linear-gradient(180deg, var(--parchment-light) 0%, var(--parchment-dark) 100%);
+      border: 2px solid var(--brass-gold);
+      border-radius: 12px;
+      padding: 26px 20px 18px 20px;
+      box-shadow: inset 0 0 0 2px #2b1d14, 0 8px 22px rgba(0, 0, 0, 0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pinned-box::before {
+      content: '🐺';
+      position: absolute;
+      bottom: -8px;
+      right: 12px;
+      font-size: 40px;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    .pinned-body {
+      font-size: 28px;
+      line-height: 1.38;
+      font-weight: 800;
+      color: var(--ink-dark);
+      word-break: break-word;
+    }
+
+    #chat-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 32px;
+      width: 100%;
+      max-height: 100%;
+      overflow: visible;
+    }
+
+    .message-item {
+      position: relative;
+      width: 100%;
+      animation: popIn 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .name-pill {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      z-index: 2;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #3c2b1e 0%, #1c140e 100%);
+      border: 2px solid var(--brass-gold);
+      border-radius: 10px;
+      padding: 4px 15px;
+      max-width: 90%;
+      box-shadow: 0 4px 0 #090604, 0 3px 10px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .name-pill.is-broadcaster {
+      background: linear-gradient(135deg, #6e1f1f 0%, #2a120d 55%, #4a3318 100%) !important;
+      border-color: var(--brass-bright) !important;
+    }
+
+    .name-pill.is-moderator {
+      background: linear-gradient(135deg, #5d1b1b 0%, #24100d 55%, #3d2c19 100%) !important;
+      border-color: var(--brass-bright) !important;
+    }
+
+    .badges-container { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .kick-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 21px;
+      padding: 0 7px;
+      background: linear-gradient(180deg, #e5be5d 0%, #a57a29 100%);
+      color: #191109;
+      font-size: 11px;
+      font-weight: 900;
+      border-radius: 5px;
+      letter-spacing: 0.5px;
+    }
+
+    .svg-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 21px;
+      width: 21px;
+      border-radius: 5px;
+    }
+
+    .svg-badge svg { width: 100%; height: 100%; }
+    .svg-badge-broadcaster { background: #c99b42; }
+    .svg-badge-mod { background: #8c2727; }
+    .svg-badge-vip { background: #b88324; }
+
+    .name {
+      display: inline-block;
+      white-space: nowrap;
+      font-weight: 900;
+      font-size: 24px;
+      line-height: 1.1;
+      color: var(--name-default-color);
+    }
+
+    .bubble-box {
+      background: linear-gradient(180deg, var(--parchment-light) 0%, var(--parchment-dark) 100%);
+      border: 2px solid var(--brass-gold);
+      border-radius: 12px;
+      padding: 24px 18px 16px 18px;
+      font-size: 28px;
+      line-height: 1.38;
+      font-weight: 800;
+      word-break: break-word;
+      box-shadow: inset 0 0 0 2px rgba(43, 29, 20, 0.55), 0 6px 0 #0c0805, 0 10px 18px rgba(0, 0, 0, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .message-item.dir-ltr .bubble-box { direction: ltr; text-align: left; }
+    .message-item.dir-rtl .bubble-box { direction: rtl; text-align: right; }
+
+    .text-content { color: var(--ink-dark); font-weight: 800; }
+
+    .emote {
+      height: 2.3em !important;
+      max-height: 80px !important;
+      width: auto !important;
+      vertical-align: middle !important;
+      display: inline-block !important;
+      margin: 0 4px !important;
+    }
+
+    .top-chatter-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #f0c95c 0%, #a57718 100%);
+      color: #191205;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #ffe494;
+    }
+
+    .message-item.is-top-chatter .bubble-box {
+      background: linear-gradient(180deg, #271e10 0%, #151008 100%) !important;
+      border-color: #d4a017 !important;
+    }
+
+    .message-item.is-top-chatter .text-content { color: #ffffff !important; }
+
+    .witcher-decor {
+      position: absolute;
+      top: -11px;
+      font-size: 18px;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.88;
+    }
+    .witcher-decor.left { left: 8px; }
+    .witcher-decor.right { right: 8px; }
+  </style>
+</head>
+<body>
+  <div id="chat-container"></div>
+  <div id="pinned-container">
+    <div class="pinned-item">
+      <div class="pinned-pill">
+        <span class="pinned-dot"></span>
+        <span class="pinned-badge-title">🐺 پیام پین‌شده</span>
+      </div>
+      <div class="pinned-box">
+        <div class="pinned-body" id="pinned-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHANNEL_NAME = "aminpah";
+    const firehose = new Firehose();
+    const MAX_MESSAGES = 7;
+    const container = document.getElementById("chat-container");
+
+    const CHAT_WINDOW_MS = 5 * 60 * 1000;
+    const MIN_MESSAGES_FOR_TOP = 20;
+    const chatHistory = [];
+    let currentTopChatterKey = null;
+
+    function isBot(sender) {
+      const name = (sender?.username || sender?.displayname || "").toLowerCase();
+      return Boolean(sender?.isBot || name.endsWith("bot") || name === "streamelements" || name === "nightbot");
+    }
+
+    function getUserKey(sender) {
+      const rawName = (sender?.username || sender?.displayname || "").toLowerCase().trim();
+      const platform = (sender?.platform || "KICK").toUpperCase().trim();
+      return rawName ? `${platform}:${rawName}` : (sender?.UPID || "");
+    }
+
+    function isBroadcaster(sender) {
+      const name = (sender?.username || sender?.displayname || "").toLowerCase().trim();
+      const roles = sender?.roles || sender?.badges || [];
+      return name === CHANNEL_NAME || (Array.isArray(roles) && roles.some(r => String(r).toLowerCase().includes("broadcaster")));
+    }
+
+    function hasRole(sender, roleName) {
+      const roles = sender?.roles || sender?.badges || [];
+      return Array.isArray(roles) && roles.some(r => String(r).toLowerCase().includes(roleName));
+    }
+
+    function detectDirection(text) {
+      return /[\u0600-\u06FF]/.test(text || "") ? "dir-rtl" : "dir-ltr";
+    }
+
+    function pruneHistory(now = Date.now()) {
+      const cutoff = now - CHAT_WINDOW_MS;
+      while (chatHistory.length && chatHistory[0].time < cutoff) chatHistory.shift();
+    }
+
+    function createTopBadge() {
+      const el = document.createElement("span");
+      el.className = "top-chatter-badge";
+      el.innerHTML = `<span>👑</span><span>تاپ چتر</span>`;
+      return el;
+    }
+
+    function updateTopChatterDOM() {
+      container.querySelectorAll(".message-item").forEach(item => {
+        const pill = item.querySelector(".name-pill");
+        const existing = pill?.querySelector(".top-chatter-badge");
+        if (currentTopChatterKey && item.dataset.userKey === currentTopChatterKey) {
+          item.classList.add("is-top-chatter");
+          if (pill && !existing) pill.prepend(createTopBadge());
+        } else {
+          item.classList.remove("is-top-chatter");
+          if (existing) existing.remove();
+        }
+      });
+    }
+
+    function evaluateTopChatter() {
+      const now = Date.now();
+      pruneHistory(now);
+      const counts = new Map();
+      chatHistory.forEach(e => counts.set(e.key, (counts.get(e.key) || 0) + 1));
+      let bestKey = null, max = 0;
+      counts.forEach((c, k) => { if (c > max) { max = c; bestKey = k; } });
+      if (max < MIN_MESSAGES_FOR_TOP) bestKey = null;
+      if (bestKey !== currentTopChatterKey) {
+        currentTopChatterKey = bestKey;
+        updateTopChatterDOM();
+      }
+    }
+    setInterval(evaluateTopChatter, 10000);
+
+    const KICK_EMOTE_MAP = new Map();
+    async function loadEmotes() {
+      const endpoints = [
+        "https://kick.com/emotes/collectibles",
+        "https://kick.com/emotes/global",
+        `https://kick.com/api/v2/channels/${CHANNEL_NAME}/emotes`
+      ];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const groups = Array.isArray(data) ? data : (data?.emotes || [data]);
+          groups.forEach(g => (g?.emotes || [g]).forEach(e => {
+            if (e?.name && e?.id) KICK_EMOTE_MAP.set(e.name, e.id);
+          }));
+        } catch (e) {}
+      }
+    }
+    loadEmotes();
+
+    function parseEmotes(text) {
+      const frag = document.createDocumentFragment();
+      if (!text) return frag;
+      const re = /\[emote:(\d+)(?::([^\]]*))?\]/gi;
+      let last = 0, m;
+      const addWords = chunk => {
+        chunk.split(/(\s+)/).forEach(tok => {
+          if (!tok) return;
+          if (KICK_EMOTE_MAP.has(tok)) {
+            const img = document.createElement("img");
+            img.className = "emote";
+            img.alt = tok;
+            img.src = `https://files.kick.com/emotes/${KICK_EMOTE_MAP.get(tok)}/fullsize`;
+            frag.appendChild(img);
+          } else {
+            frag.appendChild(document.createTextNode(tok));
+          }
+        });
+      };
+      while ((m = re.exec(text)) !== null) {
+        if (m.index > last) addWords(text.slice(last, m.index));
+        const img = document.createElement("img");
+        img.className = "emote";
+        img.alt = m[2] || "emote";
+        img.src = `https://files.kick.com/emotes/${m[1]}/fullsize`;
+        frag.appendChild(img);
+        last = re.lastIndex;
+      }
+      if (last < text.length) addWords(text.slice(last));
+      return frag;
+    }
+
+    function renderContent(msg) {
+      const span = document.createElement("span");
+      span.className = "text-content";
+      if (Array.isArray(msg.fragments) && msg.fragments.length) {
+        msg.fragments.forEach(f => {
+          if (f.type === "EMOTE") {
+            const id = f.id || f.raw?.match?.(/\[emote:(\d+)/)?.[1];
+            const url = f.imageLink || f.image_link || f.url || f.content?.src || (id ? `https://files.kick.com/emotes/${id}/fullsize` : "");
+            if (url) {
+              const img = document.createElement("img");
+              img.className = "emote";
+              img.src = url;
+              img.alt = f.emoteName || "emote";
+              span.appendChild(img);
+            }
+          } else if (f.text) {
+            span.appendChild(parseEmotes(f.text));
+          }
+        });
+      } else {
+        span.appendChild(parseEmotes(msg.message || msg.text || ""));
+      }
+      return span;
+    }
+
+    function buildBadges(sender) {
+      const wrap = document.createElement("span");
+      wrap.className = "badges-container";
+      const kick = document.createElement("span");
+      kick.className = "kick-logo-badge";
+      kick.textContent = "KICK";
+      wrap.appendChild(kick);
+
+      if (isBroadcaster(sender)) {
+        const b = document.createElement("span");
+        b.className = "svg-badge svg-badge-broadcaster";
+        b.innerHTML = `<svg viewBox="0 0 24 24"><path fill="#1b1208" d="M5 18l-2-9 5 4 4-7 4 7 5-4-2 9H5z"/></svg>`;
+        wrap.appendChild(b);
+      }
+      if (hasRole(sender, "mod")) {
+        const b = document.createElement("span");
+        b.className = "svg-badge svg-badge-mod";
+        b.innerHTML = `<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z"/></svg>`;
+        wrap.appendChild(b);
+      }
+      if (hasRole(sender, "vip")) {
+        const b = document.createElement("span");
+        b.className = "svg-badge svg-badge-vip";
+        b.innerHTML = `<svg viewBox="0 0 24 24"><path fill="#191109" d="M12 3l2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg>`;
+        wrap.appendChild(b);
+      }
+      return wrap;
+    }
+
+    function pushMessage(msg) {
+      const sender = msg.sender || {};
+      const text = msg.message || msg.text || "";
+      const key = getUserKey(sender);
+      const owner = isBroadcaster(sender);
+      const mod = hasRole(sender, "mod");
+
+      if (!isBot(sender) && key) {
+        chatHistory.push({ time: Date.now(), key });
+        pruneHistory();
+        evaluateTopChatter();
+      }
+
+      const item = document.createElement("div");
+      item.className = `message-item ${detectDirection(text)}`;
+      item.dataset.userKey = key;
+      if (currentTopChatterKey && key === currentTopChatterKey) item.classList.add("is-top-chatter");
+
+      const pill = document.createElement("div");
+      pill.className = "name-pill";
+      if (owner) pill.classList.add("is-broadcaster");
+      if (mod) pill.classList.add("is-moderator");
+      if (currentTopChatterKey && key === currentTopChatterKey) pill.appendChild(createTopBadge());
+
+      pill.appendChild(buildBadges(sender));
+      const nameEl = document.createElement("span");
+      nameEl.className = "name";
+      nameEl.textContent = sender.displayname || sender.username || "کاربر";
+      pill.appendChild(nameEl);
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble-box";
+      bubble.appendChild(renderContent(msg));
+
+      const left = document.createElement("span");
+      left.className = "witcher-decor left";
+      left.textContent = "⚔️";
+      const right = document.createElement("span");
+      right.className = "witcher-decor right";
+      right.textContent = "🧪";
+
+      item.append(left, right, pill, bubble);
+      container.appendChild(item);
+      while (container.children.length > MAX_MESSAGES) container.removeChild(container.firstChild);
+    }
+
+    function updatePinned(pinned) {
+      const wrap = document.getElementById("pinned-container");
+      const body = document.getElementById("pinned-body");
+      const txt = pinned?.message || pinned?.text || "";
+      if (!txt) {
+        wrap.classList.remove("pinned-show");
+        wrap.style.display = "none";
+        return;
+      }
+      body.textContent = txt;
+      wrap.style.display = "block";
+      wrap.classList.add("pinned-show");
+    }
+
+    firehose.on("chat", pushMessage);
+    firehose.on("pinned", updatePinned);
+  </script>
+</body>
+</html>
